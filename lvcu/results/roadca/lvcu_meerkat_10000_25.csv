@@ -1,0 +1,18 @@
+# graph=lvcu/data/roadca/roadca.graph n=1965206 m=2766607 itr_max=0 palette_base=0 load_factor=0.70 alloc=<9,16>
+# build_ms=13.324
+# gpu_mem_mib context=92 slab_pool=1058 graph=412 lvcu_state=64 total=1626 build_peak=1606
+# static_ms=25.166 static_rounds=20 static_colors=6
+batch,n_del,n_ins,t_graph_del,t_proc_del,t_graph_ins,t_proc_ins,t_resolve,t_total,rounds,recolors,num_colors,conflicts
+0,7500,2500,0.127,0.057,0.080,0.049,0.032,0.345,1,3290,6,0
+1,7500,2500,0.108,0.050,0.080,0.036,0.032,0.306,1,3309,6,0
+2,7500,2500,0.109,0.051,0.080,0.036,0.033,0.308,1,3328,6,0
+3,7500,2500,0.105,0.051,0.080,0.035,0.034,0.305,1,3422,6,0
+4,7500,2500,0.106,0.051,0.080,0.036,0.033,0.306,1,3362,6,0
+5,7500,2500,0.102,0.050,0.080,0.034,0.049,0.315,2,3350,6,0
+6,7500,2500,0.107,0.050,0.080,0.035,0.033,0.305,1,3332,6,0
+7,7500,2500,0.106,0.049,0.079,0.036,0.048,0.317,2,3369,6,0
+8,7500,2500,0.105,0.051,0.079,0.037,0.048,0.320,2,3304,6,0
+9,7500,2500,0.108,0.050,0.080,0.036,0.032,0.305,1,3357,6,0
+# final_coloring: max_plus_one=6 distinct=6
+# from_scratch_on_final_graph: static_ms=24.392 rounds=24 colors=6 distinct=6
+# verify=PASS

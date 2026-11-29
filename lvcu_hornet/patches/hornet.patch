@@ -1,0 +1,110 @@
+diff --git a/hornet/include/Core/BatchUpdate/BatchUpdate.i.cuh b/hornet/include/Core/BatchUpdate/BatchUpdate.i.cuh
+index 8d8ed59..02f09c4 100644
+--- a/hornet/include/Core/BatchUpdate/BatchUpdate.i.cuh
++++ b/hornet/include/Core/BatchUpdate/BatchUpdate.i.cuh
+@@ -175,8 +175,8 @@ reset(BatchUpdatePtr<vid_t, TypeList<EdgeMetaTypes...>, device_t, degree_t> ptr)
+         out_range().resize(_nE);
+     }
+ 
+-    vertex_access[0].resize(_nE);
+-    vertex_access[1].resize(_nE);
++    vertex_access[0].resize(_nE + 1); // lvcu: +1, move_adjacency_lists scans count+1 entries
++    vertex_access[1].resize(_nE + 1); // lvcu: +1, move_adjacency_lists scans count+1 entries
+     host_vertex_access[0].resize(_nE);
+     host_vertex_access[1].resize(_nE);
+     realloc_sources.resize(_nE);
+@@ -383,7 +383,9 @@ remove_graph_duplicates(
+             duplicate_flag,
+             total_work);
+ 
+-    cub_prefixsum.run(duplicate_flag.data().get(), _nE);
++    // lvcu: scan all _nE + 1 flags; with _nE the last flag kept its fill value 1, so
++    // _nE became 1 and only one edge of every insertion batch was kept.
++    cub_prefixsum.run(duplicate_flag.data().get(), _nE + 1);
+ 
+     _nE = duplicate_flag[duplicate_flag.size() - 1];
+     write_unique_edges(in_edge(), out_edge(), duplicate_flag);
+@@ -713,8 +715,8 @@ get_reallocate_vertices_meta_data(
+         degree_t& reallocated_vertices_count,
+         const bool is_insert) {
+ 
+-    vertex_access[0].resize(_nE);
+-    vertex_access[1].resize(_nE);
++    vertex_access[0].resize(_nE + 1); // lvcu: +1, move_adjacency_lists scans count+1 entries
++    vertex_access[1].resize(_nE + 1); // lvcu: +1, move_adjacency_lists scans count+1 entries
+     host_vertex_access[0].resize(_nE);
+     host_vertex_access[1].resize(_nE);
+ 
+@@ -740,6 +742,9 @@ get_reallocate_vertices_meta_data(
+ 
+     degree_t * old_degree = graph_offsets.data().get();
+     const int BLOCK_SIZE = 128;
++    // lvcu: the queue counter was never reset, so a reused BatchUpdate (reset()) or a
++    // second operation appended past the end of realloc_sources.
++    realloc_sources_count_buffer[0] = 0;
+     buildReallocateVerticesQueue
+         <<< xlib::ceil_div<BLOCK_SIZE>(unique_sources_count), BLOCK_SIZE >>>
+         (hornet_device,
+diff --git a/xlib/include/Device/Util/impl/DeviceProperties.i.cuh b/xlib/include/Device/Util/impl/DeviceProperties.i.cuh
+index f43215a..05a3be4 100644
+--- a/xlib/include/Device/Util/impl/DeviceProperties.i.cuh
++++ b/xlib/include/Device/Util/impl/DeviceProperties.i.cuh
+@@ -260,7 +260,12 @@ int DeviceProperty::smem_per_block(int block_size) noexcept {
+     int actual_blocks  = std::min(max_blocks, num_blocks);
+     int smem_per_block = std::min(SM_smem / actual_blocks,
+                                    static_cast<int>(MAX_BLOCK_SMEM));
+-    return smem_per_block / sizeof(T);
++    // lvcu: round per thread exactly like the device-side xlib::smem_per_block<T, B>()
++    // (smem_per_thread * BLOCK_SIZE). The old `smem_per_block / sizeof(T)` agrees with it
++    // on 64/96 KB-per-SM GPUs (Pascal, Volta) but not on 100 KB ones (sm_86, sm_89):
++    // grids were sized for 1600 items per block while blocks processed 1536, so the
++    // tail of every load-balanced kernel (e.g. erase's locate step) was skipped.
++    return static_cast<int>((smem_per_block / block_size) / sizeof(T)) * block_size;
+ }
+ 
+ //------------------------------------------------------------------------------
+diff --git a/xlib/src/Device/Primitives/CubWrapper.cu b/xlib/src/Device/Primitives/CubWrapper.cu
+index 98b4215..12c5a87 100644
+--- a/xlib/src/Device/Primitives/CubWrapper.cu
++++ b/xlib/src/Device/Primitives/CubWrapper.cu
+@@ -114,6 +114,9 @@ void CubSegmentedReduce<T>::run() noexcept {
+ 
+ //------------------------------------------------------------------------------
+ 
++// lvcu: cub::DeviceSpmv was removed in CUDA 13 (CCCL 3); CubSpMV is not used by
++// the Hornet data structure, so its definition is compiled out there.
++#if !defined(CUB_VERSION) || CUB_VERSION < 300000
+ template<typename T>
+ CubSpMV<T>::CubSpMV(T* d_value, int* d_row_offsets, int* d_column_indices,
+                     T* d_vector_x, T* d_vector_y,
+@@ -146,6 +149,8 @@ void CubSpMV<T>::run() noexcept {
+                            _num_rows, _num_cols, _num_nonzeros);
+ }
+ 
++#endif
++
+ //------------------------------------------------------------------------------
+ 
+ template<typename T>
+@@ -665,7 +670,7 @@ void CubInclusiveMax<T>::initialize(const int max_items) noexcept {
+     T* d_in = nullptr, *d_out = nullptr;
+     cub::DeviceScan::InclusiveScan(nullptr, temp_storage_bytes,
+                                   d_in, d_out, max_op, _num_items);
+-    cuMalloc(_d_temp_storage, _temp_storage_bytes);
++    cuMalloc(_d_temp_storage, temp_storage_bytes); // lvcu: was _temp_storage_bytes (member, 0): scan never ran
+ }
+ 
+ //------------------------------------------------------------------------------
+diff --git a/xlib/src/Device/Util/CudaUtil.cpp b/xlib/src/Device/Util/CudaUtil.cpp
+index 8790dd1..41aac11 100644
+--- a/xlib/src/Device/Util/CudaUtil.cpp
++++ b/xlib/src/Device/Util/CudaUtil.cpp
+@@ -69,7 +69,7 @@ void device_info(int device_id) {
+     << "    GPU: " << prop.name
+     << "   CC: "   << prop.major << "." << prop.minor
+     << "   #SM: "  << prop.multiProcessorCount
+-    << "   @"      << (static_cast<float>(prop.clockRate) / 1000.0f) << "/"
++    << "   @"      << (static_cast<float>(dev_peak_clock) / 1000.0f) /* lvcu: prop.clockRate removed in CUDA 13 */ << "/"
+                    << (static_cast<float>(dev_peak_clock) / 1000.0f) << " MHz\n"
+     << "           Threads (SM): " << std::setw(13)
+                                    << prop.maxThreadsPerMultiProcessor

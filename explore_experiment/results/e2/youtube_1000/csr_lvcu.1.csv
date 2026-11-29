@@ -1,0 +1,16 @@
+# graph=explore_experiment/../lvcu/data/youtube/youtube.graph n=1134890 m=2987624 storage=csr mode=lvcu kernels=warp itr_max=0 palette_base=0 scan_every=0
+# build_ms=7.106 gpu_mem_mib context=92 graph=66 csr=merge,device graph_live_mib=27.123028 graph_alloc_mib=51.048729
+# static_ms=7.290 static_rounds=7 static_colors=49
+batch,n_del,n_ins,t_graph_del,t_proc_del,t_graph_ins,t_proc_ins,t_resolve,t_static,t_total,rounds,recolors,num_colors,conflicts,scan_ms,scan_entries,gpu_mib
+0,500,500,0.025,0.017,1.155,0.036,0.022,0.000,1.254,1,313,49,-1,-1.000,0,238
+1,500,500,0.017,0.026,1.044,0.025,0.038,0.000,1.151,1,307,49,-1,-1.000,0,238
+2,500,500,0.016,0.021,1.048,0.025,0.021,0.000,1.130,1,281,49,-1,-1.000,0,238
+3,500,500,0.018,0.021,1.051,0.026,0.020,0.000,1.136,1,304,49,-1,-1.000,0,238
+4,500,500,0.017,0.135,1.047,0.017,0.021,0.000,1.238,1,298,49,-1,-1.000,0,238
+5,500,500,0.016,0.133,1.039,0.025,0.021,0.000,1.233,1,290,49,-1,-1.000,0,238
+6,500,500,0.017,0.015,1.044,0.024,0.021,0.000,1.121,1,295,49,-1,-1.000,0,238
+7,500,500,0.017,0.024,1.047,0.024,0.021,0.000,1.133,1,303,49,-1,-1.000,0,238
+8,500,500,0.019,0.133,1.046,0.024,0.021,0.000,1.243,1,297,49,-1,-1.000,0,238
+9,500,500,0.016,0.009,1.039,0.025,0.021,0.000,1.110,1,294,49,-1,-1.000,0,238
+# final_coloring: max_plus_one=49 distinct=49
+# storage_final csr=merge,device graph_live_mib=27.123028 graph_alloc_mib=76.152411 gpu_mib=238

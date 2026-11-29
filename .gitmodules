@@ -1,0 +1,3 @@
+[submodule "Meerkat"]
+	path = Meerkat
+	url = https://github.com/meerkat-pkd/Meerkat.git

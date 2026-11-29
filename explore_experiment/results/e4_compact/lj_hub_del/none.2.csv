@@ -1,0 +1,21 @@
+# graph=explore_experiment/../lvcu/data/livejournal/livejournal.graph n=3997962 m=34681189 itr_max=0 palette_base=0 load_factor=0.70 alloc=<9,16>
+# color_trigger=none color_compaction=sweep process_del=1 storage_trigger=none shrink_buckets=0
+# build_ms=217.012
+# gpu_mem_mib context=92 slab_pool=1058 graph=1088 lvcu_state=130 compaction_state=112 total=2480 build_peak=2770
+# static_ms=82.776 static_rounds=39 static_colors=338 static_distinct=338 max_deg=14815
+# storage_initial head_slabs=5889669 chain_slabs=9515 pool_used=9515 live=69362378 tombstones=0 degree_mismatches=0
+batch,n_del,n_ins,t_graph_del,t_proc_del,t_graph_ins,t_proc_ins,t_resolve,t_storage,t_trigger,t_color,t_total,rounds,recolors,num_edges,max_deg,num_colors,distinct,color_compacted,compact_changed,storage_vertices,shrunk,slabs_freed,head_slabs,chain_slabs,pool_used,tombstones,conflicts
+0,1000000,0,10.064,11.112,0.001,0.001,0.423,0.000,0.000,0.000,21.602,2,15513,33681189,13160,317,234,0,0,0,0,0,-1,-1,-1,-1,-1
+1,1000000,0,10.082,11.014,0.002,0.002,0.447,0.000,0.000,0.000,21.547,2,14563,32681189,11595,238,166,0,0,0,0,0,-1,-1,-1,-1,-1
+2,1000000,0,10.126,11.061,0.001,0.001,0.451,0.000,0.000,0.000,21.640,2,15006,31681189,10010,216,130,0,0,0,0,0,-1,-1,-1,-1,-1
+3,1000000,0,10.200,11.244,0.001,0.002,0.470,0.000,0.000,0.000,21.917,2,16224,30681189,8508,127,119,0,0,0,0,0,-1,-1,-1,-1,-1
+4,1000000,0,10.242,11.422,0.002,0.002,0.548,0.000,0.000,0.000,22.216,2,17701,29681189,7104,105,102,0,0,0,0,0,-1,-1,-1,-1,-1
+5,1000000,0,10.387,11.687,0.001,0.001,0.750,0.000,0.000,0.000,22.825,2,20040,28681189,5825,105,97,0,0,0,0,0,-1,-1,-1,-1,-1
+6,1000000,0,10.515,12.049,0.002,0.002,0.751,0.000,0.000,0.000,23.320,2,23040,27681189,4580,101,91,0,0,0,0,0,-1,-1,-1,-1,-1
+7,1000000,0,10.647,12.451,0.001,0.001,1.027,0.000,0.000,0.000,24.126,2,26577,26681189,3457,83,82,0,0,0,0,0,-1,-1,-1,-1,-1
+8,1000000,0,10.763,12.275,0.002,0.002,1.027,0.000,0.000,0.000,24.068,2,30139,25681189,2509,79,77,0,0,0,0,0,-1,-1,-1,-1,-1
+9,1000000,0,10.875,12.242,0.001,0.001,0.844,0.000,0.000,0.000,23.963,2,34063,24681189,1669,75,73,0,0,0,0,0,-1,-1,-1,-1,-1
+# final_coloring: max_plus_one=75 distinct=73 color_compactions=0
+# storage_compaction: vertices=0 shrunk=0 slabs_freed=0
+# storage_final head_slabs=5889669 chain_slabs=9515 pool_used=9515 live=49362378 tombstones=20000000 degree_mismatches=0
+# from_scratch_on_final_graph: static_ms=66.422 rounds=32 colors=64 distinct=64

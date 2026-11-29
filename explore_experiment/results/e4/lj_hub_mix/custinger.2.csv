@@ -1,0 +1,18 @@
+# graph=explore_experiment/../lvcu/data/livejournal/livejournal.graph n=3997962 m=34681189 storage=custinger mode=lvcu kernels=warp itr_max=0 palette_base=0 scan_every=5
+# build_ms=504.334 gpu_mem_mib context=92 graph=890 entries=69362378 allocated_entries=115694917 reallocated_vertices=0
+# static_ms=79.666 static_rounds=48 static_colors=334
+# scan_initial ms=16.133 entries=69362378
+batch,n_del,n_ins,t_graph_del,t_proc_del,t_graph_ins,t_proc_ins,t_resolve,t_static,t_total,rounds,recolors,num_colors,conflicts,scan_ms,scan_entries,gpu_mib
+0,500000,500000,23.493,3.947,80.224,1.183,0.590,0.000,109.437,2,56539,323,-1,-1.000,0,1190
+1,500000,500000,22.418,4.248,80.088,1.189,0.591,0.000,108.534,2,55225,263,-1,-1.000,0,1190
+2,500000,500000,21.537,4.555,83.072,1.207,0.606,0.000,110.978,2,55302,263,-1,-1.000,0,1190
+3,500000,500000,20.894,4.859,85.915,1.175,0.586,0.000,113.429,2,55017,232,-1,-1.000,0,1190
+4,500000,500000,20.211,5.160,90.068,1.191,0.600,0.000,117.230,2,55257,184,-1,17.782,69362378,1190
+5,500000,500000,19.364,5.422,91.993,1.201,0.611,0.000,118.590,2,56010,151,-1,-1.000,0,1194
+6,500000,500000,18.780,5.641,95.224,1.213,0.619,0.000,121.477,2,56490,128,-1,-1.000,0,1194
+7,500000,500000,18.182,5.865,98.629,1.197,0.632,0.000,124.506,2,56352,128,-1,-1.000,0,1194
+8,500000,500000,17.345,6.090,100.882,1.203,0.635,0.000,126.156,2,56884,115,-1,-1.000,0,1198
+9,500000,500000,16.675,6.294,103.967,1.214,0.664,0.000,128.813,2,57501,112,-1,19.447,69362378,1202
+# final_coloring: max_plus_one=112 distinct=106
+# storage_final entries=69362378 allocated_entries=116179005 reallocated_vertices=80354 gpu_mib=1186
+# from_scratch_on_final_graph: static_ms=91.350 rounds=15 colors=90 distinct=90

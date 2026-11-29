@@ -1,0 +1,18 @@
+# graph=lvcu/data/youtube/youtube.graph n=1134890 m=2987624 itr_max=0 palette_base=0 storage=custinger custinger_commit=4da3e99f
+# build_ms=124.311 (from host CSR, includes the copy to the GPU)
+# gpu_mem_mib context=92 graph=196 lvcu_state=48 total=336 build_peak=288
+# static_ms=10.050 static_rounds=6 static_colors=50
+batch,n_del,n_ins,t_graph_del,t_proc_del,t_graph_ins,t_proc_ins,t_resolve,t_total,rounds,recolors,num_colors,conflicts
+0,2500,7500,1.462,0.031,0.439,0.075,0.058,2.065,2,3848,50,-1
+1,2500,7500,0.966,0.035,0.223,0.060,0.055,1.339,1,3748,50,-1
+2,2500,7500,0.879,0.037,18.269,0.077,0.056,19.318,2,3756,50,-1
+3,2500,7500,1.061,0.037,0.228,0.062,0.048,1.436,1,3812,50,-1
+4,2500,7500,1.030,0.037,0.217,0.060,0.063,1.408,2,3835,50,-1
+5,2500,7500,0.927,0.029,17.358,0.067,0.041,18.423,1,3714,50,-1
+6,2500,7500,0.924,0.034,11.937,0.077,0.067,13.038,2,3724,50,-1
+7,2500,7500,0.967,0.035,10.997,0.070,0.066,12.134,2,3681,50,-1
+8,2500,7500,0.902,0.030,11.002,0.070,0.055,12.058,2,3742,50,-1
+9,2500,7500,1.081,0.024,11.710,0.072,0.050,12.935,1,3695,50,-1
+# final_coloring: max_plus_one=50 distinct=50
+# gpu_mem_final_mib total=336 update_peak=336 entries=6075248 allocated_entries=16038672 reallocated_vertices=12
+# from_scratch_on_final_graph: static_ms=9.744 rounds=6 colors=49 distinct=49

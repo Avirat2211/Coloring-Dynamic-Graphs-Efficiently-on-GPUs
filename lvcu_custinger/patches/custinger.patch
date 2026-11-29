@@ -1,0 +1,164 @@
+diff --git a/src/cuStingerDeletions.cu b/src/cuStingerDeletions.cu
+index 82fce40..7528eda 100644
+--- a/src/cuStingerDeletions.cu
++++ b/src/cuStingerDeletions.cu
+@@ -1,5 +1,12 @@
+ #include <thrust/device_vector.h>
+ #include <thrust/host_vector.h>
++#include <thrust/copy.h>
++#include <thrust/execution_policy.h>
++#include <thrust/reduce.h>
++#include <thrust/scan.h>
++#include <thrust/sort.h>
++#include <thrust/transform.h>
++#include <algorithm>
+ 
+ #include "utils.hpp"
+ #include "update.hpp"
+@@ -116,6 +123,93 @@ __global__ void deviceEdgeDeletesSweep2(cuStinger* custing, BatchUpdateData* bud
+ }
+ 
+ 
++// lvcu: replacement for sweep 2 (deviceEdgeDeletesSweep2 above is no longer called).
++// The original deadlocks on sm_70+ (__syncthreads() inside a loop that the threads of a
++// block leave at different iterations) and is racy even when it runs: the backward scan
++// starts at `used` (one past the last entry), it copies dst[e] after overwriting it with
++// DELETION_MARKER (so the moved edge is lost), and a value claimed with atomicExch is
++// "in flight" until written into the hole, so a concurrent block can scan both slots,
++// see only markers and keep its hole inside the adjacency.
++// Same rule as cuSTINGER (deleted slots are filled with live entries from the end of the
++// vertex's array, then `used` shrinks), done per vertex by one warp so it is race-free:
++// after sweep 1 marked k entries of v, the holes inside [0, used-k) and the live entries
++// inside [used-k, used) are equally many; pair them by rank.
++__global__ void lvcuCompactAfterDeletes(cuStinger* custing, const vertexId_t* uniq, const length_t* holes,
++		const length_t* base, length_t numUniq, length_t* holePos){
++	length_t* d_utilized = custing->dVD->getUsed();
++	cuStinger::cusEdgeData** d_adj = custing->dVD->getAdj();
++	const uint32_t lane = threadIdx.x & 31u, lt = (1u << lane) - 1u;
++	const length_t warp = (blockIdx.x * blockDim.x + threadIdx.x) >> 5, numWarps = (gridDim.x * blockDim.x) >> 5;
++	for (length_t i = warp; i < numUniq; i += numWarps){
++		const length_t k = holes[i];
++		if (k == 0)
++			continue;
++		const vertexId_t v = uniq[i];
++		vertexId_t* dst = d_adj[v]->dst;
++		const length_t used = d_utilized[v], keep = used - k, b = base[i];
++		length_t r = 0;
++		for (length_t c = 0; c < keep; c += 32){
++			const length_t p = c + (length_t)lane;
++			const bool isHole = p < keep && dst[p] == (vertexId_t)DELETION_MARKER;
++			const uint32_t bal = __ballot_sync(0xFFFFFFFFu, isHole);
++			if (isHole)
++				holePos[b + r + __popc(bal & lt)] = p;
++			r += __popc(bal);
++		}
++		__syncwarp();
++		r = 0;
++		for (length_t c = keep; c < used; c += 32){
++			const length_t p = c + (length_t)lane;
++			const vertexId_t x = (p < used) ? dst[p] : (vertexId_t)DELETION_MARKER;
++			const bool isLive = x != (vertexId_t)DELETION_MARKER;
++			const uint32_t bal = __ballot_sync(0xFFFFFFFFu, isLive);
++			if (isLive){
++				dst[holePos[b + r + __popc(bal & lt)]] = x;
++				dst[p] = DELETION_MARKER;
++			}
++			r += __popc(bal);
++		}
++		if (lane == 0)
++			d_utilized[v] = keep;
++	}
++}
++
++struct lvcuIsMarked {
++	__host__ __device__ length_t operator()(vertexId_t pos) const { return pos != (vertexId_t)DELETION_MARKER; }
++};
++
++// Grow-only scratch for the replacement sweep 2 (kept between batches; never freed).
++static vertexId_t* lvcuKeys = nullptr;
++static length_t *lvcuFlags = nullptr, *lvcuHoles = nullptr, *lvcuBase = nullptr, *lvcuHolePos = nullptr;
++static vertexId_t* lvcuUniq = nullptr;
++static length_t lvcuCap = 0;
++
++static void lvcuCompact(cuStinger* custing, BatchUpdate &bu, length_t batchSize){
++	if (batchSize <= 0)
++		return;
++	if (batchSize > lvcuCap){
++		cudaFree(lvcuKeys); cudaFree(lvcuFlags); cudaFree(lvcuHoles); cudaFree(lvcuBase); cudaFree(lvcuHolePos); cudaFree(lvcuUniq);
++		cudaMalloc(&lvcuKeys, sizeof(vertexId_t) * batchSize);
++		cudaMalloc(&lvcuUniq, sizeof(vertexId_t) * batchSize);
++		cudaMalloc(&lvcuFlags, sizeof(length_t) * batchSize);
++		cudaMalloc(&lvcuHoles, sizeof(length_t) * batchSize);
++		cudaMalloc(&lvcuBase, sizeof(length_t) * batchSize);
++		cudaMalloc(&lvcuHolePos, sizeof(length_t) * batchSize);
++		lvcuCap = batchSize;
++	}
++	BatchUpdateData* d = bu.getDeviceBUD();
++	thrust::device_ptr<vertexId_t> src(d->getSrc()), inc(d->getIndIncomplete()), keys(lvcuKeys), uniq(lvcuUniq);
++	thrust::device_ptr<length_t> flags(lvcuFlags), holes(lvcuHoles), base(lvcuBase);
++	thrust::copy(thrust::device, src, src + batchSize, keys);
++	thrust::transform(thrust::device, inc, inc + batchSize, flags, lvcuIsMarked());
++	thrust::sort_by_key(thrust::device, keys, keys + batchSize, flags);
++	length_t numUniq = thrust::reduce_by_key(thrust::device, keys, keys + batchSize, flags, uniq, holes).first - uniq;
++	thrust::exclusive_scan(thrust::device, holes, holes + numUniq, base);
++	const int threads = 256;
++	const int blocks = (int)std::min<long long>((numUniq * 32LL + threads - 1) / threads, 1 << 20);
++	lvcuCompactAfterDeletes<<<blocks, threads>>>(custing->devicePtr(), lvcuUniq, lvcuHoles, lvcuBase, numUniq, lvcuHolePos);
++}
++
+ void cuStinger::edgeDeletions(BatchUpdate &bu)
+ {	
+ 	dim3 numBlocks(1, 1);
+@@ -134,8 +228,10 @@ void cuStinger::edgeDeletions(BatchUpdate &bu)
+ 	deviceEdgeDeletesSweep1<<<numBlocks,threadsPerBlock>>>(this->devicePtr(), bu.getDeviceBUD()->devicePtr(),updatesPerBlock);
+ 	checkLastCudaError("Error in the first delete sweep");
+ 
+-	deviceEdgeDeletesSweep2<<<numBlocks,threadsPerBlock>>>(this->devicePtr(), bu.getDeviceBUD()->devicePtr(),updatesPerBlock);
+-	checkLastCudaError("Error in the first delete sweep");
++	// lvcu: the original sweep 2 is replaced, see lvcuCompactAfterDeletes above.
++	// deviceEdgeDeletesSweep2<<<numBlocks,threadsPerBlock>>>(this->devicePtr(), bu.getDeviceBUD()->devicePtr(),updatesPerBlock);
++	lvcuCompact(this, bu, updateSize);
++	checkLastCudaError("Error in the second delete sweep");
+ 
+ 	// bu.getHostBUD()->copyDeviceToHost(*bu.getDeviceBUD());
+ 	// bu.getHostBUD()->resetIncCount();
+diff --git a/src/update.cu b/src/update.cu
+index 961106b..2e7ced1 100644
+--- a/src/update.cu
++++ b/src/update.cu
+@@ -1,12 +1,18 @@
+ #include <thrust/device_ptr.h>
+ #include <thrust/sort.h>
+ #include <thrust/remove.h>
++// lvcu: moderngpu is only used by testmgpusort() below (a test, never called by the
++// library); compiled out so the build does not need moderngpu.
++#ifdef CUSTINGER_WITH_MGPU
+ #include <kernel_segsort.hxx>
++#endif
+ 
+ #include "utils.hpp"
+ #include "update.hpp"
+ 
++#ifdef CUSTINGER_WITH_MGPU
+ using namespace mgpu;
++#endif
+ 
+ /// Create a histogram (distribution count) for the source vertex in the batch update
+ __global__ void calcEdgelistLengths(BatchUpdateData *bud, length_t* const __restrict__ ell){
+@@ -177,6 +183,7 @@ void testSort(length_t nv, BatchUpdate& bu,	const int blockdim){
+ 	}
+ }
+ 
++#ifdef CUSTINGER_WITH_MGPU
+ void testmgpusort(){
+ 	mgpu::standard_context_t context;
+ 
+@@ -190,6 +197,8 @@ void testmgpusort(){
+       segmented_sort(data.data(), count, segs.data(), num_segments,
+         less_t<int>(), context);
+ }
++#endif
++
+ 
+ // TODO: change this into a CUDA mem copy operation.
+ __global__ void copyCSRToBUD(BatchUpdateData *bud, vertexId_t* const __restrict__ ind,

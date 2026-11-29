@@ -1,0 +1,6 @@
+build/
+__pycache__/
+# generated data (scripts/get_data.sh); the small --verify sets are committed
+data/*
+!data/tiny*
+!data/dense*

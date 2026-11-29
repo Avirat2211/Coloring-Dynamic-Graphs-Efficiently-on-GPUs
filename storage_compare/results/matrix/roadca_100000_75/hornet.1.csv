@@ -1,0 +1,18 @@
+# graph=lvcu/data/roadca/roadca.graph n=1965206 m=2766607 itr_max=0 palette_base=0 storage=hornet hornet_commit=2441ccab dedup=0
+# build_ms=71.226 (from host CSR, includes the copy to the GPU)
+# gpu_mem_mib context=92 graph=200 lvcu_state=66 total=358 build_peak=292
+# static_ms=15.817 static_rounds=16 static_colors=6
+batch,n_del,n_ins,t_graph_del,t_proc_del,t_graph_ins,t_proc_ins,t_resolve,t_total,rounds,recolors,num_colors,conflicts
+0,25000,75000,2.707,0.168,3.368,0.320,0.168,6.732,2,30644,6,-1
+1,25000,75000,1.835,0.161,2.901,0.305,0.166,5.368,2,30748,6,-1
+2,25000,75000,1.841,0.164,2.891,0.306,0.165,5.367,2,30359,6,-1
+3,25000,75000,1.795,0.162,2.904,0.302,0.169,5.332,2,30293,6,-1
+4,25000,75000,1.792,0.163,2.927,0.302,0.165,5.349,2,29595,7,-1
+5,25000,75000,1.791,0.163,2.975,0.302,0.166,5.397,2,29440,7,-1
+6,25000,75000,1.766,0.166,2.989,0.300,0.163,5.383,2,29487,7,-1
+7,25000,75000,1.761,0.164,2.998,0.303,0.161,5.387,2,28991,7,-1
+8,25000,75000,1.757,0.165,3.008,0.302,0.166,5.399,2,28779,7,-1
+9,25000,75000,1.743,0.166,2.989,0.299,0.168,5.365,2,28664,7,-1
+# final_coloring: max_plus_one=7 distinct=7
+# gpu_mem_final_mib total=376 update_peak=376 entries=6533214
+# from_scratch_on_final_graph: static_ms=16.137 rounds=6 colors=7 distinct=7

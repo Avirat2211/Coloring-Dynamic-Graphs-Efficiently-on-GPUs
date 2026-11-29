@@ -1,0 +1,5 @@
+build/
+__pycache__/
+# generated streams (scripts/get_data.sh); the small synthetic streams are committed
+data/*
+!data/small/

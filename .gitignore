@@ -1,0 +1,7 @@
+# build trees and scratch output
+build/
+__pycache__/
+*.tmp
+*.err
+*.log
+# per-folder rules (data/, third_party/) live in each folder's .gitignore
